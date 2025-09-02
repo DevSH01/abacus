@@ -57,12 +57,27 @@ export const isValidCredential = (credential: TCredential) => isValidHttpUrl(cre
 export const localNumberFormat = (currencyCode: string, num: number | bigint) => {
   const [locale] = getLocales();
   const subLocales = ['CA', 'IN'];
-  const formatter = new Intl.NumberFormat(subLocales.some((substring) => locale.languageTag.includes(substring)) ? locale.languageTag : locale.languageCode, {
-    style: 'currency',
-    currency: currencyCode || 'USD',
-  });
+  
+  // Validate and sanitize currency code
+  const sanitizedCurrencyCode = currencyCode && currencyCode.trim() && currencyCode.length === 3 
+    ? currencyCode.trim().toUpperCase() 
+    : 'USD';
+  
+  try {
+    const formatter = new Intl.NumberFormat(subLocales.some((substring) => locale.languageTag.includes(substring)) ? locale.languageTag : locale.languageCode, {
+      style: 'currency',
+      currency: sanitizedCurrencyCode,
+    });
 
-  return formatter.format(num);
+    return formatter.format(Number(num));
+  } catch (error) {
+    // Fallback to USD if currency code is invalid
+    const fallbackFormatter = new Intl.NumberFormat(subLocales.some((substring) => locale.languageTag.includes(substring)) ? locale.languageTag : locale.languageCode, {
+      style: 'currency',
+      currency: 'USD',
+    });
+    return fallbackFormatter.format(Number(num));
+  }
 };
 
 export const useThemeColors = () => {
@@ -107,7 +122,7 @@ export const convertKeysToCamelCase = (data) => {
   if (typeof data === 'object' && data !== null) {
     const camelCaseData = {};
     Object.keys(data).forEach((key) => {
-      if (Object.hasOwn(data, key)) {
+      if (data.hasOwnProperty(key)) {
         const camelKey = snakeToCamel(key);
         if (typeof data[key] === 'object' && data[key] !== null) {
           camelCaseData[camelKey] = convertKeysToCamelCase(data[key]);

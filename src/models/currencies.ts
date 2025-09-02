@@ -74,9 +74,12 @@ export default createModel<RootModel>()({
       const defaultCurrency = currencies.filter((c: CurrencyType) => c.attributes.default === true).pop();
       const defaultCode = defaultCurrency ? defaultCurrency.attributes.code : '';
 
+      // Ensure we have a valid currency code, fallback to USD if needed
+      const finalCurrentCode = currentCode || defaultCode || 'USD';
+
       dispatch.currencies.setCurrencies({
         currencies: currencies.filter((c: CurrencyType) => c.attributes.enabled === true),
-        currentCode: currentCode || defaultCode,
+        currentCode: finalCurrentCode,
       });
     },
   }),
